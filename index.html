@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KS3 Waves - Interactive Flashcards</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap');
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #f0fdfa;
+            color: #134e4a;
+            font-size: 14pt;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        .flashcard-container {
+            perspective: 1000px;
+            width: 100%;
+            max-width: 500px;
+            height: 350px;
+            cursor: pointer;
+        }
+
+        .flashcard-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            border-radius: 2rem;
+        }
+
+        .flashcard-container.is-flipped .flashcard-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            border-radius: 2rem;
+            border: 2px solid #99f6e4;
+        }
+
+        .card-front {
+            background-color: white;
+            color: #0f766e;
+        }
+
+        .card-back {
+            background-color: #115e59;
+            color: white;
+            transform: rotateY(180deg);
+        }
+
+        .btn-nav {
+            background-color: #0d9488;
+            color: white;
+            padding: 0.8rem 1.5rem;
+            border-radius: 9999px;
+            font-weight: 700;
+            transition: all 0.2s;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-nav:hover {
+            background-color: #0f766e;
+            transform: scale(1.05);
+        }
+
+        .btn-nav:disabled {
+            background-color: #ccfbf1;
+            color: #99f6e4;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background-color: #ccfbf1;
+            border-radius: 4px;
+            overflow: hidden;
+            width: 100%;
+            max-width: 500px;
+            margin-bottom: 2rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: #0d9488;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="text-center mb-8">
+        <h1 class="text-4xl font-extrabold text-teal-900 uppercase tracking-tighter">Waves Flashcards</h1>
+        <p class="text-teal-600 font-bold uppercase tracking-widest text-sm mt-2">KS3 Science Revision</p>
+    </header>
+
+    <div class="progress-bar">
+        <div id="progress" class="progress-fill" style="width: 5%"></div>
+    </div>
+
+    <p class="mb-4 text-sm font-bold text-teal-700">Card <span id="current-index">1</span> of 20</p>
+
+    <div class="flashcard-container" id="card-container" onclick="toggleFlip()">
+        <div class="flashcard-inner">
+            <div class="card-face card-front">
+                <p id="topic-label" class="text-[10pt] uppercase tracking-widest text-teal-500 font-bold mb-4"></p>
+                <h2 id="card-keyword" class="text-3xl font-bold leading-tight"></h2>
+                <p class="mt-6 text-xs text-teal-400 animate-pulse">Click to see definition</p>
+            </div>
+            <div class="card-face card-back">
+                <p id="card-definition" class="text-lg leading-relaxed font-medium"></p>
+                <p class="mt-6 text-xs text-teal-200 opacity-50">Click to flip back</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex gap-4 mt-10">
+        <button onclick="prevCard()" id="btn-prev" class="btn-nav">Previous</button>
+        <button onclick="shuffleCards()" class="btn-nav !bg-teal-100 !text-teal-800 border-2 border-teal-800">Shuffle</button>
+        <button onclick="nextCard()" id="btn-next" class="btn-nav">Next</button>
+    </div>
+
+    <div class="mt-12 max-w-2xl text-center space-y-4">
+        <div class="p-4 bg-white/50 rounded-2xl border border-teal-100 text-sm italic">
+            "Waves transfer energy from one place to another without transferring matter."
+        </div>
+    </div>
+
+    <script>
+        const cards = [
+            { topic: "Wave Properties", keyword: "Wave", definition: "An oscillation or vibration that transfers energy without moving matter." },
+            { topic: "Wave Properties", keyword: "Transverse Wave", definition: "A wave where particles vibrate perpendicular (at right angles) to the direction of energy transfer." },
+            { topic: "Wave Properties", keyword: "Longitudinal Wave", definition: "A wave where particles vibrate parallel to the direction of energy transfer, creating compressions and rarefactions." },
+            { topic: "Wave Properties", keyword: "Amplitude", definition: "The maximum distance a particle moves from its rest position to a peak or trough." },
+            { topic: "Wave Properties", keyword: "Wavelength", definition: "The distance between two consecutive peaks or two consecutive troughs." },
+            { topic: "Wave Properties", keyword: "Frequency", definition: "The number of waves passing a point in one second, measured in Hertz (Hz)." },
+            { topic: "Wave Properties", keyword: "Period", definition: "The time taken for one complete wave to pass a point." },
+            { topic: "Light & Reflection", keyword: "Luminous", definition: "An object that gives out its own light, such as a lightbulb or the Sun." },
+            { topic: "Light & Reflection", keyword: "Specular Reflection", definition: "Reflection from a smooth surface in a single direction, producing a clear image." },
+            { topic: "Light & Reflection", keyword: "Diffuse Reflection", definition: "Reflection from a rough surface that scatters light in many directions." },
+            { topic: "Light & Reflection", keyword: "Law of Reflection", definition: "The rule stating that the angle of incidence is always equal to the angle of reflection (i = r)." },
+            { topic: "Light & Reflection", keyword: "Normal", definition: "An imaginary line drawn at 90° to a surface where a light ray hits it." },
+            { topic: "Light & Reflection", keyword: "Virtual Image", definition: "An image that appears to be behind a mirror but cannot be projected onto a screen." },
+            { topic: "Material Types", keyword: "Transparent", definition: "A material that allows all light to pass through, allowing objects on the other side to be seen clearly." },
+            { topic: "Material Types", keyword: "Translucent", definition: "A material that allows some light to pass through but scatters it, so objects cannot be seen clearly." },
+            { topic: "Material Types", keyword: "Opaque", definition: "A material that does not allow any light to pass through it." },
+            { topic: "Refraction", keyword: "Refraction", definition: "The change in direction and speed of a light ray as it passes from one medium into another." },
+            { topic: "The Eye & Camera", keyword: "Retina", definition: "The layer at the back of the eye containing light-sensitive cells where the image is formed." },
+            { topic: "Colours", keyword: "Primary Colours of Light", definition: "Red, Green, and Blue. These can be mixed to make any other colour." },
+            { topic: "Colours", keyword: "Dispersion", definition: "The splitting of white light into a spectrum of colours (Red, Orange, Yellow, Green, Blue, Indigo, Violet)." }
+        ];
+
+        let currentIndex = 0;
+        let isFlipped = false;
+        let activeCards = [...cards];
+
+        function updateUI() {
+            const card = activeCards[currentIndex];
+            const container = document.getElementById('card-container');
+            
+            // Remove flip before changing content
+            container.classList.remove('is-flipped');
+            isFlipped = false;
+
+            setTimeout(() => {
+                document.getElementById('topic-label').innerText = card.topic;
+                document.getElementById('card-keyword').innerText = card.keyword;
+                document.getElementById('card-definition').innerText = card.definition;
+                document.getElementById('current-index').innerText = currentIndex + 1;
+                
+                const progress = ((currentIndex + 1) / activeCards.length) * 100;
+                document.getElementById('progress').style.width = progress + '%';
+
+                document.getElementById('btn-prev').disabled = currentIndex === 0;
+                document.getElementById('btn-next').disabled = currentIndex === activeCards.length - 1;
+            }, isFlipped ? 300 : 0);
+        }
+
+        function toggleFlip() {
+            const container = document.getElementById('card-container');
+            isFlipped = !isFlipped;
+            if (isFlipped) {
+                container.classList.add('is-flipped');
+            } else {
+                container.classList.remove('is-flipped');
+            }
+        }
+
+        function nextCard() {
+            if (currentIndex < activeCards.length - 1) {
+                currentIndex++;
+                updateUI();
+            }
+        }
+
+        function prevCard() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                updateUI();
+            }
+        }
+
+        function shuffleCards() {
+            currentIndex = 0;
+            activeCards.sort(() => Math.random() - 0.5);
+            updateUI();
+        }
+
+        // Initialize
+        window.onload = updateUI;
+
+        // Keyboard shortcuts
+        window.addEventListener('keydown', (e) => {
+            if (e.key === ' ' || e.key === 'Enter') toggleFlip();
+            if (e.key === 'ArrowRight') nextCard();
+            if (e.key === 'ArrowLeft') prevCard();
+        });
+    </script>
+</body>
+</html>
